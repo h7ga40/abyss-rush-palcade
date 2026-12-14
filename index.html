@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="海を巡り、拍に合わせて光るクラゲにタッチする1人用ゲーム。">
+  <meta name="theme-color" content="#070f1d">
+  <title>ABYSS RUSH</title>
+  <link rel="stylesheet" href="src/style.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}
+  </script>
+  <script defer src="https://cdn.palcade.ai/sdk/v2.5/palcade.js"></script>
+  <script defer src="src/messages.js"></script>
+  <script defer src="src/rhythm.js"></script>
+  <script defer src="src/game.js"></script>
+</head>
+<body>
+  <main id="game">
+    <canvas id="ocean" data-label="canvasLabel"></canvas>
+    <div class="shade"></div>
+    <header class="top">
+      <div class="brand"><span class="brand-icon" aria-hidden="true">≋</span>ABYSS<span class="accent">RUSH</span></div>
+      <div class="top-options">
+        <button id="pause" class="secondary" data-text="pause" hidden></button>
+        <button id="mute" class="secondary" data-text="mute" aria-pressed="false"></button>
+        <select id="language" data-label="language" disabled>
+          <option value="ja">日本語</option><option value="en">English</option>
+        </select>
+      </div>
+    </header>
+
+    <section class="intro" id="intro" aria-labelledby="voyage-title">
+      <p class="eyebrow"><span></span><b data-text="voyage">海中ドライブ</b></p>
+      <h1 id="voyage-title">ABYSS<br><em>RUSH<span>.</span></em></h1>
+      <p class="subtitle" data-text="subtitle">ゴースト艇のお手本を聴き、金色のクラゲで同じフレーズを奏でよう。</p>
+      <div class="actions">
+        <button class="primary" id="start" disabled data-text="start">出航する</button>
+      </div>
+    </section>
+
+    <section class="demo-guide" id="demo-guide" hidden aria-labelledby="demo-title">
+      <h2 id="demo-title"></h2>
+      <p data-text="demoHint"></p>
+      <ol class="demo-notes" id="demo-notes">
+        <li><span aria-hidden="true"></span><span></span></li>
+        <li><span aria-hidden="true"></span><span></span></li>
+        <li><span aria-hidden="true"></span><span></span></li>
+      </ol>
+    </section>
+    <div class="hud" id="hud" hidden>
+      <div><span class="label" data-text="score"></span><strong id="score">0</strong></div>
+      <div><span class="label" data-text="best"></span><strong id="best">—</strong></div>
+    </div>
+    <footer class="bottom" id="navigation" hidden>
+      <div><span class="label" data-text="region"></span><strong id="region"></strong></div>
+      <div class="progress">
+        <div><span class="label" id="destination"></span><span id="distance"></span></div>
+        <div class="track"><span id="progress-fill"></span></div>
+      </div>
+      <div class="controls" data-text="driveControls"></div>
+    </footer>
+    <div class="touch" id="touch" hidden data-label="touchLabel">
+      <button data-control="left" data-label="left">◀</button>
+      <button data-control="right" data-label="right">▶</button>
+      <button data-control="up" data-label="up">▲</button>
+      <button data-control="down" data-label="down">▼</button>
+    </div>
+
+    <div class="stage-notice" id="stage-notice" aria-live="polite" hidden>
+      <span id="stage-count"></span>
+      <strong id="stage-name"></strong>
+    </div>
+    <p id="judgement" role="status"></p>
+    <section class="panel" id="pause-panel" hidden aria-labelledby="pause-title">
+      <h2 id="pause-title" data-text="pause"></h2>
+      <button class="primary" id="resume" data-text="resume"></button>
+    </section>
+
+    <section class="intro result" id="result" hidden aria-labelledby="result-title">
+      <p class="eyebrow"><span></span><b data-text="complete"></b></p>
+      <h2 id="result-title" data-text="finish"></h2>
+      <p class="result-score" id="result-score"></p>
+      <p class="subtitle" id="result-detail"></p>
+      <p class="subtitle" id="song-result" hidden></p>
+      <button class="primary" id="retry" data-text="retry"></button>
+    </section>
+    <p id="service-status" role="status" hidden></p>
+  </main>
+</body>
+</html>

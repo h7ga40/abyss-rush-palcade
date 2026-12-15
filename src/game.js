@@ -2,7 +2,7 @@
 
 const byId = id => document.getElementById(id);
 const language = byId("language");
-const status = byId("service-status");
+const serviceStatus = byId("service-status");
 const storageKey = "abyss-rush.full-voyage.best.v1";
 const coarse = matchMedia("(pointer: coarse)");
 const audio = new VoyageAudio();
@@ -12,20 +12,27 @@ const demoDirections = {
   "0,1": ["↑", "up"], "0,-1": ["↓", "down"], "1,1": ["↗", "upRight"],
   "-1,1": ["↖", "upLeft"], "1,-1": ["↘", "downRight"], "-1,-1": ["↙", "downLeft"]
 };
-const keys = new Set();
 const pointers = new Map();
-const bindings = {
-  ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right",
-  ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down"
+const actions = {
+  left: { keys: ["ArrowLeft", "KeyA"], pad: "Left" },
+  right: { keys: ["ArrowRight", "KeyD"], pad: "Right" },
+  up: { keys: ["ArrowUp", "KeyW"], pad: "Up" },
+  down: { keys: ["ArrowDown", "KeyS"], pad: "Down" },
+  steer: { type: "stick", pad: "leftStick" },
+  confirm: { keys: ["Space", "Enter"] },
+  padConfirm: { pad: "A" },
+  pause: { keys: ["Escape"], pad: "Start" },
+  mute: { keys: ["KeyM"] }
 };
 
-let palcade, text, scene, voyageSpeed, flightLevel, regionNames, clock;
+let palcade, text, input, scene, voyageSpeed, flightLevel, regionNames, clock;
+let voyageId, hasSteered;
 let notes = [], demonstrations = [], visibleTargets = [];
 let best = null, last = null, starting = false, prepared = false;
 let finishing, serviceError, loadingPercent = 0, newBest = false;
 let demo = null, ghost, pausedState;
 let sceneDirty = true, viewportWidth, viewportHeight;
-const game = { state: "ready", x: 0, y: 0, z: 0, chartTime: 0, score: 0, hits: 0 };
+const game = { state: "ready", x: 0, y: 0, z: 0, steer: 0, chartTime: 0, score: 0, hits: 0, hit: null, feedback: null };
 
 function reset() {
   ({ notes, demonstrations } = scene.buildChart());
@@ -92,7 +99,14 @@ function renderDynamic() {
     const next = demo?.notes.find(note => !note.judged) ?? notes.find(note => !note.judged);
     show("region", regionName);
     show("destination", next ? text.t("approach", { meters: Math.max(0, Math.ceil(next.z - game.z)) }) : text.t("home"));
-    show("distance", Math.floor(game.z) + " / " + scene.length + " m");
+    show("distance", text.t("distance", {
+      current: Math.floor(game.z).toLocaleString(text.locale),
+      total: scene.length.toLocaleString(text.locale)
+    }));
+    show("drive-controls", text.t("driveControls", {
+      horizontal: input.label("left") + " / " + input.label("right"),
+      vertical: input.label("up") + " / " + input.label("down")
+    }));
     byId("progress-fill").style.transform = "scaleX(" + game.z / scene.length + ")";
     const announce = game.state === "running" && game.z - scene.regions[region] < voyageSpeed * 2.2;
     byId("stage-notice").hidden = !announce;
@@ -113,7 +127,7 @@ function renderDynamic() {
     byId("song-result").hidden = game.hits !== notes.length;
     show("result-detail", text.t(newBest ? "record" : "result", { hits: game.hits, count: notes.length }));
   }
-  status.hidden = !serviceError;
+  serviceStatus.hidden = !serviceError;
   show("service-status", serviceError ? text.t(serviceError, { percent: loadingPercent }) : "");
 }
 
@@ -217,6 +231,10 @@ async function start() {
     }
     serviceError = null;
     await palcade.gameservice.start();
+    voyageId = crypto.randomUUID();
+    hasSteered = false;
+    palcade.world.analytics.logOnboardingFunnelStep(2, "Set sail");
+    palcade.world.analytics.logFunnelStep("Voyage", voyageId, 1, "Set sail");
     sail();
   } catch (error) {
     console.error(error);
@@ -228,10 +246,12 @@ async function start() {
 }
 
 async function saveResult(points) {
-  const { save, finish } = palcade.gameservice;
-  const results = newBest ? await Promise.allSettled([Promise.resolve().then(() => save.set(storageKey, points))]) : [];
+  const { save, scores } = palcade.gameservice;
+  const writes = [Promise.resolve().then(() => scores.submit(points))];
+  if (newBest) writes.push(Promise.resolve().then(() => save.set(storageKey, points)));
+  const results = await Promise.allSettled(writes);
   try {
-    await finish();
+    await palcade.gameservice.finish();
   } catch (reason) {
     results.push({ status: "rejected", reason });
   }
@@ -245,6 +265,8 @@ async function saveResult(points) {
 }
 
 function finishVoyage() {
+  palcade.world.analytics.logOnboardingFunnelStep(3, "Returned to harbor");
+  palcade.world.analytics.logFunnelStep("Voyage", voyageId, 3, "Returned to harbor");
   newBest = game.hits > 0 && (best === null || game.score > best);
   if (newBest) best = game.score;
   audio.music.pause();
@@ -275,7 +297,6 @@ function togglePause() {
 }
 
 function clearInput() {
-  keys.clear();
   pointers.clear();
   last = null;
 }
@@ -298,24 +319,6 @@ byId("mute").onclick = () => {
 };
 coarse.addEventListener("change", syncTouch);
 
-window.addEventListener("keydown", event => {
-  if (!prepared || event.altKey || event.ctrlKey || event.metaKey || event.target === language) return;
-  const { code } = event;
-  if (bindings[code] && canSteer()) {
-    event.preventDefault();
-    keys.add(code);
-  } else if (!event.repeat && code === "Escape") {
-    togglePause();
-  } else if (!event.repeat && code === "KeyM") {
-    byId("mute").click();
-  } else if (!event.repeat && (code === "Space" || code === "Enter") &&
-    (game.state === "ready" || game.state === "finished") && !event.target.closest("button")) {
-    event.preventDefault();
-    start();
-  }
-});
-window.addEventListener("keyup", event => keys.delete(event.code));
-
 for (const button of document.querySelectorAll("[data-control]")) {
   button.onpointerdown = event => {
     button.setPointerCapture(event.pointerId);
@@ -325,8 +328,8 @@ for (const button of document.querySelectorAll("[data-control]")) {
   button.onpointerup = button.onpointercancel = button.onlostpointercapture;
 }
 
-function pressed(action) {
-  return [...keys].some(code => bindings[code] === action) || [...pointers.values()].includes(action);
+function held(action) {
+  return (document.activeElement !== language && input.held(action)) || [...pointers.values()].includes(action);
 }
 
 function bowPosition() {
@@ -353,8 +356,13 @@ function scoreTargets(from, to) {
 
 function advanceVoyage(dt) {
   const from = bowPosition();
-  const direction = Number(pressed("right")) - Number(pressed("left"));
-  const vertical = Number(pressed("up")) - Number(pressed("down"));
+  const stick = input.stick("steer");
+  const direction = Number(held("right") || stick.x > 0) - Number(held("left") || stick.x < 0);
+  const vertical = Number(held("up") || stick.y < 0) - Number(held("down") || stick.y > 0);
+  if (!hasSteered && (direction || vertical)) {
+    hasSteered = true;
+    palcade.world.analytics.logFunnelStep("Voyage", voyageId, 2, "Steered");
+  }
   game.steer += (direction - game.steer) * (1 - Math.exp(-dt * 15));
   game.x = Math.max(-15, Math.min(15, game.x + game.steer * dt * 12));
   game.y = Math.max(1.2, Math.min(8, game.y + vertical * dt * 7));
@@ -370,6 +378,19 @@ function advanceVoyage(dt) {
 }
 
 function frame(now) {
+  const keyboardConfirm = input.pressed("confirm");
+  const padConfirm = input.pressed("padConfirm");
+  const editingLanguage = document.activeElement === language;
+  const confirm = padConfirm || (keyboardConfirm && !document.activeElement?.matches("button, select"));
+  const pause = input.pressed("pause");
+  const mute = input.pressed("mute");
+  if (prepared && document.hasFocus()) {
+    if (pause && !editingLanguage) togglePause();
+    else if (confirm && game.state === "paused") togglePause();
+    else if (confirm && (game.state === "ready" || game.state === "finished")) start();
+    if (mute && !editingLanguage) byId("mute").click();
+  }
+
   if (!document.hidden && scene) {
     const dt = last === null ? 0 : Math.min((now - last) / 1000, 0.1);
     if (canSteer() && document.hasFocus()) {
@@ -390,14 +411,16 @@ function frame(now) {
 }
 
 async function boot() {
-  palcade = await Palcade.init({ startScreen: true });
+  palcade = await globalThis.Palcade.init({ startScreen: true });
   text = await palcade.i18n.create({ messages });
+  input = palcade.input.create(actions);
   text.onChange(renderText);
   language.onchange = () => text.setLocale(language.value);
   setState("ready");
   renderText();
   requestAnimationFrame(frame);
   await palcade.ready();
+  palcade.world.analytics.logOnboardingFunnelStep(1, "Title ready");
   try {
     const saved = await palcade.gameservice.save.get(storageKey);
     if (Number.isSafeInteger(saved) && saved >= 0) best = saved;
@@ -412,6 +435,6 @@ async function boot() {
 
 boot().catch(error => {
   console.error(error);
-  status.textContent = text ? text.t("bootError") : messages.ja.bootError + " / " + messages.en.bootError;
-  status.hidden = false;
+  serviceStatus.textContent = text ? text.t("bootError") : messages.ja.bootError + " / " + messages.en.bootError;
+  serviceStatus.hidden = false;
 });

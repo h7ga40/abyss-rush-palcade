@@ -4,7 +4,7 @@
   --ink: #efffff;
   --muted: #9bb9c5;
   --line: #a4eff338;
-  font-family: "Segoe UI", "Yu Gothic UI", Meiryo, sans-serif;
+  font-family: "Segoe UI", "Yu Gothic UI", Meiryo, "Noto Sans JP", sans-serif;
   background: #070f1d;
   color: var(--ink);
 }
@@ -28,7 +28,7 @@ body { margin: 0; overflow: hidden; }
 .brand-icon { display: grid; place-items: center; width: 34px; height: 34px; color: var(--cyan);
   border: 1px solid #7ff9ed66; font-size: 30px; line-height: 1; border-radius: 8px; }
 .intro { position: absolute; top: 48%; transform: translateY(-50%); left: 7.5%; }
-.eyebrow, .label, #distance, small { font-family: Consolas, "Yu Gothic UI", monospace; letter-spacing: .12em; }
+.eyebrow, .label, #distance, small { font-family: Consolas, "Yu Gothic UI", "Noto Sans JP", monospace; letter-spacing: .12em; }
 .eyebrow { color: var(--cyan); font-size: 14px; font-weight: 700; margin: 0 0 16px; }
 .eyebrow span { display: inline-block; vertical-align: middle; width: 27px; height: 1px; background: var(--cyan); margin-right: 7px; }
 h1 { font-family: "Arial Black", "Segoe UI", sans-serif; font-size: clamp(64px, 10.1vw, 172px); line-height: .76;
@@ -145,6 +145,6 @@ kbd { display: inline-block; border: 1px solid #98b5c765; border-radius: 4px; pa
   color: #2a1a09; background: #ffdda0; border-color: #ffdda0; }
 .demo-notes li[data-note="hit"] { color: var(--cyan); border-color: #77f8ee66; }
 @media (max-width: 760px) {
-  .demo-guide { top: 68px; }
+  .demo-guide { top: 136px; }
   .demo-guide p { font-size: 13px; }
 }

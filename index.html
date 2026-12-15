@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="海を巡り、拍に合わせて光るクラゲにタッチする1人用ゲーム。">
+  <meta name="description" content="">
   <meta name="theme-color" content="#070f1d">
   <title>ABYSS RUSH</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;800&display=swap">
   <link rel="stylesheet" href="src/style.css">
   <script type="importmap">
     {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}
@@ -31,11 +32,11 @@
     </header>
 
     <section class="intro" id="intro" aria-labelledby="voyage-title">
-      <p class="eyebrow"><span></span><b data-text="voyage">海中ドライブ</b></p>
+      <p class="eyebrow"><span></span><b data-text="voyage"></b></p>
       <h1 id="voyage-title">ABYSS<br><em>RUSH<span>.</span></em></h1>
-      <p class="subtitle" data-text="subtitle">ゴースト艇のお手本を聴き、金色のクラゲで同じフレーズを奏でよう。</p>
+      <p class="subtitle" data-text="subtitle"></p>
       <div class="actions">
-        <button class="primary" id="start" disabled data-text="start">出航する</button>
+        <button class="primary" id="start" disabled data-text="start"></button>
       </div>
     </section>
 
@@ -58,7 +59,7 @@
         <div><span class="label" id="destination"></span><span id="distance"></span></div>
         <div class="track"><span id="progress-fill"></span></div>
       </div>
-      <div class="controls" data-text="driveControls"></div>
+      <div class="controls" id="drive-controls"></div>
     </footer>
     <div class="touch" id="touch" hidden data-label="touchLabel">
       <button data-control="left" data-label="left">◀</button>

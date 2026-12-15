@@ -12,11 +12,31 @@
 body { margin: 0; overflow: hidden; }
 [hidden] { display: none !important; }
 #game { position: relative; min-height: 360px; height: 100dvh; overflow: hidden; isolation: isolate; }
+#game[data-state="ready"] {
+  background: #070f1d url("../thumbnail.png") right center / auto 100% no-repeat;
+}
 #ocean, .shade { position: absolute; inset: 0; width: 100%; height: 100%; }
 .shade {
   pointer-events: none;
   background: linear-gradient(90deg, #030c19ed, #040d1b79 37%, transparent 71%),
     linear-gradient(0deg, #050b19ed, transparent 24%, transparent 85%, #081123b0);
+}
+#game[data-state="ready"] .shade {
+  background: linear-gradient(90deg, #030c19fa, #030c19db 28%, #030c1940 60%, transparent 78%),
+    linear-gradient(0deg, #050b1966, transparent 22%, transparent 83%, #081123a8);
+}
+@media (max-aspect-ratio: 1/1) {
+  #game[data-state="ready"] {
+    background-position: center bottom;
+    background-size: auto 58%;
+  }
+  #game[data-state="ready"] .shade {
+    background: linear-gradient(180deg, #070f1d 36%, #070f1dbf 48%, transparent 66%);
+  }
+  #game[data-state="ready"] #intro {
+    top: clamp(80px, 16vh, 145px);
+    transform: none;
+  }
 }
 #game[data-state="running"] .shade, #game[data-state="paused"] .shade {
   background: linear-gradient(0deg, #050b19d9, transparent 23%, transparent 75%, #081123a8);

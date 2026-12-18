@@ -13,7 +13,18 @@ body { margin: 0; overflow: hidden; }
 [hidden] { display: none !important; }
 #game { position: relative; min-height: 360px; height: 100dvh; overflow: hidden; isolation: isolate; }
 #game[data-state="ready"] {
-  background: #070f1d url("../thumbnail.png") right center / auto 100% no-repeat;
+  background: #070f1d;
+}
+#game[data-state="ready"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: url("../thumbnail.png") left bottom / auto 100% no-repeat;
+  transform: scaleX(-1);
+  mask-image: linear-gradient(270deg, transparent, #000 12%);
+  mask-size: min(100%, 160dvh) 100%;
+  mask-repeat: no-repeat;
 }
 #ocean, .shade { position: absolute; inset: 0; width: 100%; height: 100%; }
 .shade {
@@ -22,12 +33,17 @@ body { margin: 0; overflow: hidden; }
     linear-gradient(0deg, #050b19ed, transparent 24%, transparent 85%, #081123b0);
 }
 #game[data-state="ready"] .shade {
-  background: linear-gradient(90deg, #030c19fa, #030c19db 28%, #030c1940 60%, transparent 78%),
+  background: linear-gradient(90deg, #030c19fa, #030c19db 24%, #030c1926 46%, transparent 53%),
     linear-gradient(0deg, #050b1966, transparent 22%, transparent 83%, #081123a8);
 }
+@media (max-aspect-ratio: 8/5) {
+  #game[data-state="ready"]::before {
+    background-position: 36% bottom;
+    mask-image: none;
+  }
+}
 @media (max-aspect-ratio: 1/1) {
-  #game[data-state="ready"] {
-    background-position: center bottom;
+  #game[data-state="ready"]::before {
     background-size: auto 58%;
   }
   #game[data-state="ready"] .shade {

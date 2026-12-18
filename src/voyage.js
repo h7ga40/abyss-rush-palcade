@@ -3,6 +3,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { assembleCourse, flightLevel, routeNames } from "./course.js";
 import { mountScenery } from "./scenery.js";
+import { creaturePlacements, mountCreatures } from "./creatures.js";
 
 const url = (folder, name) => new URL("../assets/" + folder + "/" + name, import.meta.url).href;
 const lookAhead = 185;
@@ -19,7 +20,7 @@ export async function loadVoyage(canvas, onProgress) {
   const loader = new GLTFLoader();
   const props = ["submersible", "light-shallows-jellyfish", "twilight-canyon-jellyfish",
     "indigo-deep-jellyfish", "shallows-scenic-blockout-event", "manta-ray", "whale", "deep-return-horizon"];
-  const total = routeNames.length * 2 + props.length;
+  const total = routeNames.length * 2 + props.length + creaturePlacements.length;
   let loaded = 0;
   const track = async resource => {
     const result = await resource;
@@ -28,10 +29,11 @@ export async function loadVoyage(canvas, onProgress) {
   };
   onProgress(0, total);
   const load = name => track(loader.loadAsync(url("models", name + ".glb")));
-  const [routes, terrain, [sub, shallowJelly, canyonJelly, deepJelly, ink, manta, whale, horizon]] = await Promise.all([
+  const [routes, terrain, [sub, shallowJelly, canyonJelly, deepJelly, ink, manta, whale, horizon], creatures] = await Promise.all([
     Promise.all(routeNames.map(name => track(fetchRoute(name)))),
     Promise.all(routeNames.map(load)),
-    Promise.all(props.map(load))
+    Promise.all(props.map(load)),
+    Promise.all(creaturePlacements.map(({ name }) => load(name)))
   ]);
   const course = assembleCourse(routes);
   const { length, regions } = course;
@@ -75,6 +77,7 @@ export async function loadVoyage(canvas, onProgress) {
   });
   world.add(...terrain.map(model => model.scene), horizon.scene, hull, ghost);
   const drawScenery = mountScenery(world, routes, { ink, manta, whale });
+  const drawCreatures = mountCreatures(world, terrain, creatures, pose);
 
   const guideMaterial = new THREE.MeshBasicMaterial({ color: guideColors[0], transparent: true,
     opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
@@ -168,6 +171,7 @@ export async function loadVoyage(canvas, onProgress) {
       camera.position.y += 3.9 + (game.y - flightLevel) * 0.72;
       const aim = pose(game.z + 26).point.addScaledVector(right, game.x * 0.5);
       aim.y += 0.65 + drawScenery(game.z, game.chartTime);
+      drawCreatures(game.z);
       camera.lookAt(aim);
       ghost.visible = Boolean(ghostState);
       if (ghostState) {
